@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · foundable.com</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<style>
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  :root {
+    --taste-ground: #f5f5f7;
+    --taste-surface: #ffffff;
+    --taste-ink: #0b1220;
+    --taste-ink-soft: #5c6678;
+    --taste-line: rgba(32, 36, 42, .125);
+    --taste-sky-top: #619eeb;
+    --taste-sky-low: #b5d9f7;
+    --taste-dark: #0d0f14;
+    --taste-accent: #2157ba;
+    --taste-display: "Inter", -apple-system, system-ui, sans-serif;
+    --taste-sans: "Plus Jakarta Sans", -apple-system, system-ui, sans-serif;
+    --taste-radius: 20px;
+    --taste-ease: cubic-bezier(.2, .8, .2, 1);
+    --taste-lift: 0 0 0 .5px rgba(11,18,32,.1), 0 1px 2px rgba(11,18,32,.06), 0 3px 8px -3px rgba(11,18,32,.12), 0 16px 30px -18px rgba(24,56,110,.45);
+    --taste-float: 0 1px 2px rgba(11,18,32,.06), 0 3px 8px -3px rgba(11,18,32,.12), 0 28px 60px -26px rgba(24,56,110,.4);
+  }
+</style>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · foundable.com
+Source:   https://foundable.com/ · captured 2026-12-17 · source.png is the reference: not committed, remove it before sharing
+Feels:    calm, friendly and light; white glass floating on soft sky, navy-black ink, one dark pill for the main action
+Rules:    - Display 600 at 64/69 (1.08), tracking -0.025em, centred, sentence case ending in a full stop; h2 600 40/43
+          - Ink #0b1220 / #5c6678 on #f5f5f7 and white; colour only from the sky wash #619eeb → #b5d9f7, never on text
+          - Controls are pills (999px), 44px tall, weight 600 at 15px; panels 20px radius; hairlines rgba(32,36,42,.125)
+          - Depth is layered navy shadow: 0.5px rim + 1–3px contact + a long -18px blue drop; never grey, never one blur
+          - Hover lifts 1–2px with a bigger drop, 150ms ease; links only fade opacity to .7, 150ms
+          - Content column ≈ 50% of the width (720 of 1440), centred; the prompt field is the widest thing on screen
+Swaps:    -apple-system (SF Pro, licensed) → Inter for display and controls; Plus Jakarta Sans kept (OFL) for reading
+Avoid:    saturated buttons, square corners on controls, grey drop shadows, bold above 600, dark mode, dense borders
+-->
+
+<template id="source" data-name="Source · foundable.com first screen, 1440×900" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    p { margin: 0; padding: 10px 14px; }
+  </style>
+  <img src="source.png" alt="The source site's first screen: sky-blue hero, centred headline, white prompt field and three white pill suggestions">
+  <p>foundable.com, desktop 1440×900, captured 2026-12-17. Reference only.</p>
+</template>
+
+<template id="palette" data-name="Palette · white glass on soft sky, navy ink" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-surface); color: var(--taste-ink); font: 13px/18px var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .strip { display: flex; height: 120px; border-radius: 12px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px 16px; margin-top: 20px; }
+    .keys i { display: block; width: 14px; height: 14px; border-radius: 4px; margin-bottom: 8px; outline: 1px solid var(--taste-line); }
+    .role { color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:46;background:#f5f5f7"></div><div style="flex:12;background:#89bbf1"></div><div style="flex:10;background:#4f88e6"></div><div style="flex:9;background:#0d0f14"></div><div style="flex:7;background:#dfe9f6"></div><div style="flex:6;background:#ffffff"></div><div style="flex:5;background:#5c6678"></div><div style="flex:3;background:#2157ba"></div><div style="flex:2;background:#0b1220"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#f5f5f7"></i>#f5f5f7<div class="role">ground · page</div></div>
+      <div><i style="background:#ffffff"></i>#ffffff<div class="role">surface · fields, chips, cards</div></div>
+      <div><i style="background:#0b1220"></i>#0b1220<div class="role">ink · headlines, labels</div></div>
+      <div><i style="background:#5c6678"></i>#5c6678<div class="role">ink soft · body, meta</div></div>
+      <div><i style="background:#89bbf1"></i>#619eeb → #b5d9f7<div class="role">sky wash · hero only</div></div>
+      <div><i style="background:#4f88e6"></i>#4f88e6<div class="role">deep sky · feature bands</div></div>
+      <div><i style="background:#0d0f14"></i>#0d0f14<div class="role">dark pill · main action</div></div>
+      <div><i style="background:#2157ba"></i>#2157ba<div class="role">accent ink · links</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Inter display, Plus Jakarta Sans reading" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-surface); color: var(--taste-ink); }
+    .fam { padding: 24px 28px; display: grid; grid-template-columns: auto 1fr; gap: 6px 24px; align-items: end; border-top: 1px solid var(--taste-line); }
+    .fam:first-child { border-top: 0; }
+    .aa { font-size: 96px; line-height: .8; letter-spacing: -0.03em; font-weight: 600; }
+    .set { font-size: 14px; line-height: 21px; color: var(--taste-ink-soft); word-break: break-all; }
+    .w { grid-column: 1 / -1; display: flex; flex-direction: column; margin-top: 14px; }
+    .w div { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--taste-line); font-size: 20px; }
+    .w span { font: 400 12px var(--taste-sans); color: var(--taste-ink-soft); }
+    .name { grid-column: 1 / -1; font: 400 12px var(--taste-sans); color: var(--taste-ink-soft); margin-top: 6px; }
+  </style>
+  <div class="fam" style="font-family: var(--taste-display)">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="w">
+      <div style="font-weight:600">Find the answer <span>600 · display, headings, pills</span></div>
+      <div style="font-weight:500">Find the answer <span>500 · nav, secondary controls</span></div>
+    </div>
+    <div class="name">Inter · swap for the system face (SF Pro) the source sets</div>
+  </div>
+  <div class="fam" style="font-family: var(--taste-sans)">
+    <div class="aa" style="font-weight:500">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="w">
+      <div style="font-weight:400">Read it slowly <span>400 · body 15–16px, captions 13px</span></div>
+    </div>
+    <div class="name">Plus Jakarta Sans · as in the source (OFL)</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · display to caption" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-surface); color: var(--taste-ink); }
+    .row { display: grid; grid-template-columns: 1fr 210px; align-items: baseline; gap: 24px; padding: 14px 28px; border-top: 1px solid var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 28px; }
+    .row:last-child { padding-bottom: 28px; }
+    .label { font: 400 12px/16px var(--taste-sans); color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row"><span style="font: 600 64px/1.08 var(--taste-display); letter-spacing: -0.025em">Ask once.</span><span class="label">display · Inter 600 · 64/69 · −0.025em</span></div>
+  <div class="row"><span style="font: 600 40px/1.08 var(--taste-display); letter-spacing: -0.025em">Every answer, sourced.</span><span class="label">h2 · Inter 600 · 40/43 · −0.025em</span></div>
+  <div class="row"><span style="font: 400 20px/1.4 var(--taste-display); color: #2f323b">A quiet helper for the pages you keep open.</span><span class="label">lede · Inter 400 · 20/28 · 0</span></div>
+  <div class="row"><span style="font: 600 18px/1.3 var(--taste-display); letter-spacing: -0.01em">Clear by default.</span><span class="label">title · Inter 600 · 18/23 · −0.01em</span></div>
+  <div class="row"><span style="font: 400 16px/1.63 var(--taste-sans); color: var(--taste-ink-soft)">Short notes, set in a soft grey, with room between lines.</span><span class="label">body · Jakarta 400 · 16/26 · 0</span></div>
+  <div class="row"><span style="font: 400 13px/1.54 var(--taste-sans); letter-spacing: -0.01em; color: var(--taste-ink-soft)">Checked three sources</span><span class="label">caption · Jakarta 400 · 13/20 · −0.01em</span></div>
+</template>
+
+<template id="signature" data-name="Signature · glass prompt under a sky headline" data-w="960">
+  <style>
+    :host { display: block; position: relative; overflow: hidden; color: var(--taste-ink); text-align: center;
+            background: linear-gradient(#619eeb 0%, #79afee 30%, #89bbf1 50%, #a2cbf4 75%, #b5d9f7 100%); }
+    .cloud { position: absolute; border-radius: 50%; filter: blur(1px);
+             background: radial-gradient(closest-side, rgba(255,255,255,.95), rgba(255,255,255,.75) 55%, rgba(220,232,250,0) 100%); }
+    .c1 { width: 260px; height: 120px; left: -60px; bottom: 30px; }
+    .c2 { width: 340px; height: 150px; right: -40px; bottom: -10px; }
+    .c3 { width: 120px; height: 56px; left: 380px; bottom: 40px; opacity: .8; }
+    .c4 { width: 200px; height: 80px; left: 520px; bottom: -30px; }
+    .inner { position: relative; padding: 72px 40px 96px; }
+    .puff { width: 64px; height: 40px; margin: 0 auto 28px; border-radius: 40px; background: #fff;
+            box-shadow: 18px -10px 0 2px #fff, -16px -4px 0 -2px #fff; filter: drop-shadow(0 16px 22px rgba(30,60,110,.2)); }
+    h2 { margin: 0; font: 600 56px/1.08 var(--taste-display); letter-spacing: -0.025em; }
+    .lede { margin: 12px 0 32px; font: 400 19px/1.4 var(--taste-display); color: #2f323b; }
+    .field { width: 560px; height: 108px; margin: 0 auto; border-radius: var(--taste-radius); text-align: left; padding: 18px 20px; box-sizing: border-box; position: relative;
+             background: linear-gradient(rgba(255,255,255,.99), rgba(253,254,255,.95) 48%, rgba(245,251,255,.9)); box-shadow: var(--taste-float);
+             font: 400 16px var(--taste-sans); color: var(--taste-ink-soft); }
+    .send { position: absolute; right: 12px; bottom: 12px; width: 30px; height: 30px; border-radius: 50%; background: #e6ebf1; }
+    .chips { display: flex; justify-content: center; gap: 12px; margin-top: 18px; }
+    .chips span { height: 44px; padding: 0 18px; display: inline-flex; align-items: center; border-radius: 999px; background: #fff; box-shadow: var(--taste-lift); font: 600 15px var(--taste-display); }
+  </style>
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div><div class="cloud c4"></div>
+  <div class="inner">
+    <div class="puff" role="img" aria-label="A small white cloud floating with a soft blue shadow"></div>
+    <h2>Find it before you need it.</h2>
+    <p class="lede">A helper that reads the docs so you can keep building.</p>
+    <div class="field">Ask how grid areas work<span class="send"></span></div>
+    <div class="chips"><span>Show me an example</span><span>Explain it simply</span><span>Surprise me</span></div>
+  </div>
+</template>
+
+<template id="primary-button" data-name="Button · dark pill and quiet link, every state" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-surface); font-family: var(--taste-display); }
+    .grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 16px 22px; padding: 28px; align-items: center; }
+    .label { font: 400 12px var(--taste-sans); color: var(--taste-ink-soft); }
+    .pill { font: 600 14.5px/1 var(--taste-display); color: #fff; background: var(--taste-dark); border: 0; border-radius: 999px; height: 40px; padding: 0 18px; cursor: pointer;
+            transition: transform .2s ease, background-color .2s ease; }
+    .pill:hover, .pill.is-hover { transform: translateY(-1px); background: #1c2029; }
+    .pill:active, .pill.is-press { transform: scale(.97); }
+    .link { font: 500 14.5px/1 var(--taste-display); color: var(--taste-ink); background: none; border: 0; padding: 10px 4px; cursor: pointer; transition: opacity .15s ease; }
+    .link:hover, .link.is-hover { opacity: .7; }
+    .link:active, .link.is-press { opacity: .55; }
+    button:focus-visible, button.is-focus { outline: 2px solid #365477; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><span class="label">hover</span><span class="label">press</span><span class="label">focus</span>
+    <button class="pill" type="button">Get started</button><button class="pill is-hover" type="button">Get started</button><button class="pill is-press" type="button">Get started</button><button class="pill is-focus" type="button">Get started</button>
+    <button class="link" type="button">Sign in</button><button class="link is-hover" type="button">Sign in</button><button class="link is-press" type="button">Sign in</button><button class="link is-focus" type="button">Sign in</button>
+  </div>
+</template>
+
+<template id="chip" data-name="Chip · white suggestion pill, lift on hover" data-w="560">
+  <style>
+    :host { display: block; background: linear-gradient(#a2cbf4, #b5d9f7); }
+    .grid { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 14px 18px; padding: 28px; align-items: center; }
+    .label { font: 400 12px var(--taste-sans); color: #2f323b; }
+    button { height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; color: var(--taste-ink); cursor: pointer;
+             font: 600 15px var(--taste-display); box-shadow: var(--taste-lift); transition: box-shadow .15s ease, transform .15s ease; }
+    button:hover, button.is-hover { transform: translateY(-2px);
+      box-shadow: 0 0 0 .5px rgba(11,18,32,.1), 0 2px 4px rgba(11,18,32,.06), 0 6px 12px -4px rgba(11,18,32,.14), 0 22px 36px -18px rgba(24,56,110,.55); }
+    button:focus-visible, button.is-focus { outline: 2px solid #365477; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><span class="label">hover</span><span class="label">focus</span>
+    <button type="button">Explain it simply</button><button class="is-hover" type="button">Explain it simply</button><button class="is-focus" type="button">Explain it simply</button>
+  </div>
+</template>
+
+<template id="card" data-name="Card · white panel with navy rim and soft drop" data-w="520">
+  <style>
+    :host { display: block; background: var(--taste-ground); padding: 28px; }
+    .card { background: #fff; border-radius: 18px; padding: 20px 22px; box-shadow: inset 0 0 0 1px rgba(25,30,40,.05), 0 1px 3px rgba(25,30,40,.03), 0 6px 16px -10px rgba(25,30,40,.1); transition: box-shadow .2s ease; }
+    .card:hover { box-shadow: inset 0 0 0 1px rgba(25,30,40,.05), 0 6px 16px -8px rgba(37,60,89,.22), 0 1px 3px rgba(37,60,89,.08); }
+    b { display: block; font: 600 17px/1.35 var(--taste-display); color: var(--taste-ink); }
+    p { margin: 6px 0 0; font: 400 14.5px/1.45 var(--taste-sans); color: var(--taste-ink-soft); }
+    @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+    .tag { display: inline-block; margin-top: 14px; padding: 3px 10px; border-radius: 999px; background: var(--taste-ground); font: 500 12px var(--taste-display); color: #4f5866; }
+  </style>
+  <div class="card">
+    <b>Your notes, kept in one place</b>
+    <p>Written once, found again in a second, linked to where they came from.</p>
+    <span class="tag">Workspace</span>
+  </div>
+</template>
+
+<template id="motion-bob" data-name="Motion · soft float, 4.2s" data-w="360" data-h="220">
+  <style>
+    :host { display: grid; place-items: center; height: 100%; position: relative; background: linear-gradient(#79afee, #a2cbf4); }
+    .puff { width: 72px; height: 44px; border-radius: 44px; background: #fff; box-shadow: 20px -12px 0 2px #fff, -18px -4px 0 -2px #fff;
+            filter: drop-shadow(0 16px 22px rgba(30,60,110,.2)); animation: bob 4.2s ease-in-out infinite; }
+    @keyframes bob { 50% { translate: 0 -5px; } }
+    .paused .puff { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) { .puff { animation: none; } }
+    .pause { position: absolute; right: 12px; bottom: 10px; font: 12px var(--taste-sans); background: none; border: 0; color: #fff; cursor: pointer; }
+    .pause:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 2px; }
+  </style>
+  <div class="stage"><div class="puff" role="img" aria-label="A small white cloud floating"></div></div>
+  <button class="pause" type="button">Pause</button>
+</template>
+<script>
+  taste.setup('motion-bob', (root) => {
+    const stage = root.querySelector('.stage'), btn = root.querySelector('.pause')
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { btn.hidden = true; return }
+    const toggle = () => { const p = stage.classList.toggle('paused'); btn.textContent = p ? 'Play' : 'Pause' }
+    btn.addEventListener('click', toggle)
+    return () => btn.removeEventListener('click', toggle)
+  })
+</script>
+
+<template id="application" data-name="Application · search results on white" data-w="640">
+  <style>
+    :host { display: block; background: #fff; color: var(--taste-ink); padding: 28px; }
+    .bar { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 8px 0 20px; border-radius: 999px; background: #fff; box-shadow: var(--taste-float), 0 0 0 .5px rgba(11,18,32,.1);
+           font: 400 15px var(--taste-sans); color: var(--taste-ink); }
+    .bar span { flex: 1; }
+    .bar button { height: 36px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--taste-dark); color: #fff; font: 600 14px var(--taste-display); cursor: pointer; }
+    .bar button:focus-visible { outline: 2px solid #365477; outline-offset: 2px; }
+    .meta { margin: 18px 4px 10px; font: 400 13px var(--taste-sans); color: var(--taste-ink-soft); }
+    ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    li { padding: 16px 18px; border-radius: 18px; box-shadow: inset 0 0 0 1px rgba(25,30,40,.06), 0 6px 16px -10px rgba(25,30,40,.1); }
+    .t { font: 600 16px/1.35 var(--taste-display); color: var(--taste-ink); }
+    .u { font: 400 12px var(--taste-sans); color: var(--taste-accent); margin-top: 2px; }
+    .s { font: 400 14px/1.5 var(--taste-sans); color: var(--taste-ink-soft); margin-top: 6px; }
+  </style>
+  <div class="bar"><span>how do grid areas work</span><button type="button">Search</button></div>
+  <p class="meta">3 results · 12 ms</p>
+  <ol>
+    <li><div class="t">Naming areas in a grid</div><div class="u">docs / layout / grid-areas</div><div class="s">Give each region a name, then place items by name instead of line numbers.</div></li>
+    <li><div class="t">Lines, tracks and cells</div><div class="u">docs / layout / grid-basics</div><div class="s">The parts a grid is built from, and how they relate.</div></li>
+  </ol>
+</template>
+</body>
+</html>

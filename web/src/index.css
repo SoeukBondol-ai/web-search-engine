@@ -1,0 +1,66 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+@theme {
+  --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #0b1220;
+  --color-ink-soft: #5c6678;
+  --color-ground: #f5f5f7;
+  --color-line: rgb(32 36 42 / 0.125);
+  --color-accent: #2157ba;
+  --color-dark: #0d0f14;
+  --color-sky: #e8f1fc;
+  --color-focus: #365477;
+
+  --shadow-lift:
+    0 0 0 0.5px rgb(11 18 32 / 0.1), 0 1px 2px rgb(11 18 32 / 0.06),
+    0 3px 8px -3px rgb(11 18 32 / 0.12), 0 16px 30px -18px rgb(24 56 110 / 0.45);
+  --shadow-lift-hover:
+    0 0 0 0.5px rgb(11 18 32 / 0.1), 0 2px 4px rgb(11 18 32 / 0.06),
+    0 6px 12px -4px rgb(11 18 32 / 0.14), 0 22px 36px -18px rgb(24 56 110 / 0.55);
+  --shadow-float:
+    0 0 0 0.5px rgb(11 18 32 / 0.1), 0 1px 2px rgb(11 18 32 / 0.06),
+    0 3px 8px -3px rgb(11 18 32 / 0.12), 0 28px 60px -26px rgb(24 56 110 / 0.4);
+  --shadow-card:
+    inset 0 0 0 1px rgb(25 30 40 / 0.06), 0 1px 3px rgb(25 30 40 / 0.03),
+    0 6px 16px -10px rgb(25 30 40 / 0.1);
+  --shadow-card-hover:
+    inset 0 0 0 1px rgb(25 30 40 / 0.06), 0 6px 16px -8px rgb(37 60 89 / 0.22),
+    0 1px 3px rgb(37 60 89 / 0.08);
+
+  --animate-arrive: arrive 0.36s ease-out both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-bob: bob 4.2s ease-in-out infinite;
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @keyframes bob {
+    50% {
+      translate: 0 -5px;
+    }
+  }
+}
+
+@layer base {
+  html {
+    @apply bg-white text-ink antialiased;
+  }
+  ::selection {
+    @apply bg-sky;
+  }
+}

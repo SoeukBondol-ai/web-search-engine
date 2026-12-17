@@ -1,0 +1,97 @@
+[project]
+name = "webdev-search"
+version = "0.1.0"
+description = "WebDev Search AI: a search engine and RAG assistant over web development documentation (AMSI51IRW final project)"
+readme = "README.md"
+authors = [
+    { name = "Soeuk Bondol" },
+]
+requires-python = ">=3.13"
+dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "fastapi>=0.168.1",
+    "httpx>=0.29.0",
+    "lxml>=6.2.1",
+    "matplotlib>=3.11.2",
+    "nltk>=3.10.4",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "tqdm>=4.70.2",
+    "uvicorn>=0.58.0",
+]
+
+[project.scripts]
+webdev-search = "webdev_search.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+    "ty>=1.0",
+]
+# Phase 3: bi-encoder, cross-encoder, FAISS
+neural = [
+    "faiss-cpu>=1.16.1",
+    "sentence-transformers>=6.3.0",
+    "torch",
+]
+# Phase 4: local open-weight LLM for RAG
+rag = [
+    "accelerate>=1.16.0",
+    "transformers>=5.27.1",
+]
+
+# CPU-only PyTorch: a few hundred MB instead of the multi-GB CUDA build.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+extend-exclude = ["data", "runs"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",  # pycodestyle
+    "F",       # pyflakes
+    "I",       # isort
+    "B",       # bugbear
+    "UP",      # pyupgrade
+    "SIM",     # simplify
+    "N",       # pep8-naming
+    "RUF",     # ruff-specific
+    "PTH",     # use pathlib
+]
+ignore = [
+    "E501",    # line length is handled by the formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"notebooks/**" = ["E402", "F401"]
+
+[tool.ruff.format]
+quote-style = "double"
+docstring-code-format = true
+
+# ---------------------------------------------------------------- ty
+[tool.ty.environment]
+python-version = "3.13"
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]

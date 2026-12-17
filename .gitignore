@@ -1,0 +1,15 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+.gstack/
+
+# Project data and results (CLAUDE.md: never committed)
+data/
+runs/
