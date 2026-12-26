@@ -13,3 +13,4 @@ wheels/
 # Project data and results (CLAUDE.md: never committed)
 data/
 runs/
+link_test/
