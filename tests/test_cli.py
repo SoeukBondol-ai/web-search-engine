@@ -57,3 +57,9 @@ def test_run_uses_the_given_bm25_parameters_and_records_them(project: Paths) -> 
     assert (settings["k1"], settings["b"]) == (0.6, 0.0)
     expected = SearchEngine(project, k1=0.6, b=0).bm25.search("flexbox", 1)[0][1]
     assert f"{expected:.6f}" in (output / "bm25.trec").read_text()
+
+
+def test_stats_saves_the_numbers_and_the_histogram(project: Paths) -> None:
+    run_cli(project.root, "stats")
+    assert json.loads((project.runs / "collection_stats.json").read_text())["documents"] == 4
+    assert (project.runs / "document_lengths.png").read_bytes().startswith(b"\x89PNG")

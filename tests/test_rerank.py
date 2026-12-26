@@ -55,4 +55,4 @@ def test_best_passages_picks_the_passage_closest_to_the_query() -> None:
     index = DenseIndex("fake", passages, embeddings)
     query_vector = np.array([0, 1], dtype=np.float32)
     dense = DenseRetriever(index, lambda _query: query_vector, ExactSearch(embeddings))
-    assert dense.best_passages("q", ["b", "a"]) == ["b", "match"]
+    assert [p.text for p in dense.best_passages("q", ["b", "a"])] == ["b", "match"]

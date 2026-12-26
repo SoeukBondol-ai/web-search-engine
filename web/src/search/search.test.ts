@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { answerParts } from "./answer";
 import { searchResponseSchema } from "./types";
 
 describe("searchResponseSchema", () => {
@@ -22,5 +23,17 @@ describe("searchResponseSchema", () => {
   it("rejects a response whose hit is missing fields", () => {
     const result = searchResponseSchema.safeParse({ hits: [{ docId: "x" }], latencyMs: 3 });
     expect(result.success).toBe(false);
+  });
+});
+
+describe("answerParts", () => {
+  it("turns citations into parts and keeps brackets inside code", () => {
+    expect(answerParts("Use `a[0]` [1, 2].\n```js\nb[1]\n```")).toEqual([
+      { kind: "text", text: "Use `a[0]` " },
+      { kind: "citation", number: 1 },
+      { kind: "citation", number: 2 },
+      { kind: "text", text: ".\n" },
+      { kind: "code", text: "b[1]" },
+    ]);
   });
 });

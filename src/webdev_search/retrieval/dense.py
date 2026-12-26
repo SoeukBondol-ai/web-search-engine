@@ -112,15 +112,15 @@ class DenseRetriever:
         for position, passage in enumerate(index.passages):
             self.positions[passage.doc_id].append(position)
 
-    def best_passages(self, query: str, doc_ids: Sequence[DocId]) -> list[str]:
-        """For each document, the text of its passage closest to the query (title included)."""
+    def best_passages(self, query: str, doc_ids: Sequence[DocId]) -> list[Passage]:
+        """For each document, its passage closest to the query."""
         query_vector = self.embed_query(query)
-        texts = []
+        best_passages = []
         for doc_id in doc_ids:
             positions = self.positions[doc_id]
             best = int(np.argmax(self.index.embeddings[positions] @ query_vector))
-            texts.append(self.index.passages[positions[best]].text)
-        return texts
+            best_passages.append(self.index.passages[positions[best]])
+        return best_passages
 
     def search(self, query: str, k: int) -> Ranking:
         """Widen the passage search until it covers k distinct documents (or every passage)."""
