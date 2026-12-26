@@ -7,7 +7,8 @@ document by its best passage (MaxP). Runs stay at document level, like every oth
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections import defaultdict
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol, Self
@@ -107,6 +108,19 @@ class DenseRetriever:
         self.embed_query = embed_query
         self.passage_search = search
         self.passages_per_doc = passages_per_doc
+        self.positions: dict[DocId, list[int]] = defaultdict(list)
+        for position, passage in enumerate(index.passages):
+            self.positions[passage.doc_id].append(position)
+
+    def best_passages(self, query: str, doc_ids: Sequence[DocId]) -> list[str]:
+        """For each document, the text of its passage closest to the query (title included)."""
+        query_vector = self.embed_query(query)
+        texts = []
+        for doc_id in doc_ids:
+            positions = self.positions[doc_id]
+            best = int(np.argmax(self.index.embeddings[positions] @ query_vector))
+            texts.append(self.index.passages[positions[best]].text)
+        return texts
 
     def search(self, query: str, k: int) -> Ranking:
         """Widen the passage search until it covers k distinct documents (or every passage)."""

@@ -33,7 +33,8 @@ uv run webdev-search crawl --contact "<url or email>"     # polite MDN crawl -> 
 uv run webdev-search index --dense                       # inverted index + passage embeddings
 uv run webdev-search stats                               # collection statistics -> runs/collection_stats.json
 uv run webdev-search run                                 # every system on data/queries/queries.tsv -> runs/*.trec
-uv run webdev-search pool                                # top-10 pool of 3 systems -> data/qrels/pool_to_judge.tsv
+uv run webdev-search pool                                # top-10 pool of all 5 systems -> data/qrels/pool_to_judge.tsv
+uv run webdev-search tune                                # BM25 k1 x b grid on the judged queries -> runs/bm25_grid.json
 uv run webdev-search ann                                 # HNSW recall@10 vs exact search, latency -> runs/ann.json
 uv run webdev-search serve                               # search API on http://127.0.0.1:8000
 ```

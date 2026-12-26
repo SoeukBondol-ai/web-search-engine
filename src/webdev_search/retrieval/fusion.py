@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING, Protocol
 
 from webdev_search.corpus import DocId, Document, Ranking
@@ -45,30 +45,47 @@ def load_cross_encoder(model_name: str) -> CrossEncoder:
     return CrossEncoder(model_name, device="cpu")
 
 
+type CandidateTexts = Callable[[str, Sequence[DocId]], list[str]]
+"""(query, doc_ids) -> the text of each document that the cross-encoder reads."""
+
+
+def page_starts(documents: Mapping[DocId, Document], max_words: int = 300) -> CandidateTexts:
+    """The title and the first `max_words` words of each page, whatever the query is."""
+
+    def texts(_query: str, doc_ids: Sequence[DocId]) -> list[str]:
+        pages = [documents[doc_id] for doc_id in doc_ids]
+        return [f"{page.title}\n{' '.join(page.text.split()[:max_words])}" for page in pages]
+
+    return texts
+
+
 class RerankRetriever:
-    """Re-scores the first stage's top `depth` documents with a cross-encoder on (query, doc)."""
+    """Re-scores the first stage's top `depth` documents with a cross-encoder on (query, text).
+
+    Documents below `depth` keep their first-stage order under the re-ranked ones, so a run is as
+    deep as every other system's and MAP compares like with like.
+    """
 
     def __init__(
         self,
         first_stage: Retriever,
-        documents: Mapping[DocId, Document],
+        candidate_texts: CandidateTexts,
         cross_encoder: CrossEncoder,
         depth: int = 50,
-        max_words: int = 300,
     ) -> None:
         self.first_stage = first_stage
-        self.documents = documents
+        self.candidate_texts = candidate_texts
         self.cross_encoder = cross_encoder
         self.depth = depth
-        self.max_words = max_words
-
-    def _doc_text(self, doc_id: DocId) -> str:
-        document = self.documents[doc_id]
-        return f"{document.title}\n{' '.join(document.text.split()[: self.max_words])}"
 
     def search(self, query: str, k: int) -> Ranking:
-        candidates = [doc_id for doc_id, _ in self.first_stage.search(query, self.depth)]
+        first_stage = [doc_id for doc_id, _ in self.first_stage.search(query, max(k, self.depth))]
+        candidates, rest = first_stage[: self.depth], first_stage[self.depth :]
         if not candidates:
             return []
-        scores = self.cross_encoder.predict([(query, self._doc_text(d)) for d in candidates])
-        return top_k(dict(zip(candidates, map(float, scores), strict=True)), k)
+        texts = self.candidate_texts(query, candidates)
+        scores = self.cross_encoder.predict([(query, text) for text in texts])
+        reranked = top_k(dict(zip(candidates, map(float, scores), strict=True)), len(candidates))
+        lowest = reranked[-1][1]
+        below = [(doc_id, lowest - position) for position, doc_id in enumerate(rest, start=1)]
+        return (reranked + below)[:k]

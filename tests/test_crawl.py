@@ -6,6 +6,7 @@ from webdev_search.corpus import Document
 from webdev_search.crawl.crawler import CrawlConfig, Crawler
 from webdev_search.crawl.extract import extract_page
 from webdev_search.crawl.frontier import Frontier, normalize_url
+from webdev_search.crawl.politeness import Politeness
 
 ROOT = "https://docs.test/en-US/docs/Web/"
 LONG_TEXT = " ".join(["Flex items grow and shrink along the main axis."] * 10)
@@ -74,6 +75,13 @@ def test_inline_markup_stays_in_its_sentence() -> None:
     assert extract_page(html).text == "Use let or const here.\nNext."
 
 
+def test_code_labels_and_page_turners_go_but_the_code_stays() -> None:
+    html = """<main id="content"><ul class="prev-next"><li><a href="a">Previous</a></li></ul>
+      <p>Write a loop:</p><div class="code-example"><div class="example-header">
+      <span class="language-name">js</span></div><pre>while (true) {}</pre></div></main>"""
+    assert extract_page(html).text == "Write a loop:\nwhile (true) {}"
+
+
 def test_urls_are_normalised_and_kept_inside_the_prefixes() -> None:
     assert normalize_url("Flexbox/#syntax", ROOT + "CSS") == ROOT + "Flexbox"
     frontier = Frontier([ROOT + "CSS"], [ROOT])
@@ -118,3 +126,30 @@ def test_second_crawl_reads_the_cache_and_sends_no_page_requests(tmp_path: Path)
     documents = Crawler(config, tmp_path / "raw", client).crawl()
     assert {document.doc_id for document in documents} == {"Web/CSS", "Web/Flexbox"}
     assert requested == ["/robots.txt"]
+
+
+def test_robots_wildcards_block_file_attachments_but_not_pages(tmp_path: Path) -> None:
+    """MDN's rules. Older Python versions read `*` in a robots.txt path literally."""
+    robots = "User-agent: *\nDisallow: /api/\nDisallow: /*/files/\nDisallow: /media\n"
+    requested: list[str] = []
+
+    def mdn_like(request: httpx.Request) -> httpx.Response:
+        requested.append(request.url.path)
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text=robots)
+        links = ("CSS/files/diagram.png", "CSS/Grid")
+        return httpx.Response(
+            200, text=page("CSS", LONG_TEXT, links), headers={"content-type": "text/html"}
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(mdn_like))
+    config = CrawlConfig(contact="x", seeds=[ROOT + "CSS"], allowed_prefixes=[ROOT], min_delay=0)
+    crawler = Crawler(config, tmp_path / "raw", client)
+    crawler.crawl()
+    assert ROOT.removeprefix("https://docs.test") + "CSS/Grid" in requested
+    assert not [path for path in requested if "/files/" in path]
+    assert crawler.stats.skipped["robots_disallowed"] >= 1
+
+    politeness = Politeness(client, config.user_agent, min_delay=0)
+    assert not politeness.allows("https://docs.test/api/v1/search")
+    assert politeness.allows(ROOT + "API/File")

@@ -6,9 +6,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 from webdev_search.corpus import load_documents, save_documents
-from webdev_search.engine import SYSTEM_IDS, SearchEngine, dense_index_dir
+from webdev_search.engine import RERANK_INPUTS, SYSTEM_IDS, SearchEngine, dense_index_dir
 from webdev_search.paths import Paths
 from webdev_search.preprocess.analyzer import Analyzer
+from webdev_search.retrieval.dense import DEFAULT_BI_ENCODER
+from webdev_search.retrieval.fusion import DEFAULT_CROSS_ENCODER
+from webdev_search.retrieval.sparse import DEFAULT_B, DEFAULT_K1
 
 
 def crawl(args: argparse.Namespace, paths: Paths) -> None:
@@ -35,11 +38,7 @@ def index(args: argparse.Namespace, paths: Paths) -> None:
     print(f"Inverted index: {len(documents)} documents -> {paths.inverted_index}")
     if args.dense:
         from webdev_search.preprocess.chunking import chunk_document
-        from webdev_search.retrieval.dense import (
-            DEFAULT_BI_ENCODER,
-            build_dense_index,
-            load_encoder,
-        )
+        from webdev_search.retrieval.dense import build_dense_index, load_encoder
 
         passages = [p for d in documents for p in chunk_document(d, args.chunk_size, args.overlap)]
         encoder = load_encoder(DEFAULT_BI_ENCODER)
@@ -58,13 +57,44 @@ def stats(_args: argparse.Namespace, paths: Paths) -> None:
     print(json.dumps(summary, indent=2))
 
 
+def configured_engine(args: argparse.Namespace, paths: Paths) -> SearchEngine:
+    return SearchEngine(paths, k1=args.k1, b=args.b, rerank_input=args.rerank_input)
+
+
 def run(args: argparse.Namespace, paths: Paths) -> None:
+    from webdev_search.evaluation.environment import environment
     from webdev_search.evaluation.experiments import results_table, run_systems
 
-    results = run_systems(SearchEngine(paths), args.systems)
+    output = args.output or paths.runs
+    results = run_systems(configured_engine(args, paths), args.systems, output)
     table = results_table(results)
-    (paths.runs / "results.md").write_text(table + "\n")
+    (output / "results.md").write_text(table + "\n")
+    report = {
+        "settings": {"k1": args.k1, "b": args.b, "rerank_input": args.rerank_input},
+        "results": [asdict(result) for result in results],
+        "environment": environment([DEFAULT_BI_ENCODER, DEFAULT_CROSS_ENCODER]),
+    }
+    (output / "results.json").write_text(json.dumps(report, indent=2))
     print(table)
+
+
+def tune(_args: argparse.Namespace, paths: Paths) -> None:
+    from webdev_search.evaluation.environment import environment
+    from webdev_search.evaluation.experiments import tune_bm25
+
+    rows = tune_bm25(SearchEngine(paths))
+    report = {
+        "note": "Every row is measured on all judged queries. Picking the best row and reporting "
+        "its score on the same queries is optimistic.",
+        "grid": rows,
+        "environment": environment(),
+    }
+    output = paths.runs / "bm25_grid.json"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2))
+    for row in sorted(rows, key=lambda row: row["nDCG@10"], reverse=True):
+        print("  ".join(f"{name}={value:.4g}" for name, value in row.items()))
+    print(f"-> {output}")
 
 
 def pool(args: argparse.Namespace, paths: Paths) -> None:
@@ -90,6 +120,7 @@ def pool(args: argparse.Namespace, paths: Paths) -> None:
 def ann(args: argparse.Namespace, paths: Paths) -> None:
     import numpy as np
 
+    from webdev_search.evaluation.environment import environment
     from webdev_search.evaluation.trec import read_queries
     from webdev_search.retrieval.ann import recall_vs_exact
 
@@ -98,7 +129,8 @@ def ann(args: argparse.Namespace, paths: Paths) -> None:
     query_vectors = np.stack([engine.dense.embed_query(query) for query in queries])
     report = recall_vs_exact(engine.dense.index.embeddings, query_vectors, args.ef_search)
     rows = [asdict(result) for result in report]
-    (paths.runs / "ann.json").write_text(json.dumps(rows, indent=2))
+    ann_report = {"results": rows, "environment": environment([DEFAULT_BI_ENCODER])}
+    (paths.runs / "ann.json").write_text(json.dumps(ann_report, indent=2))
     for row in rows:
         print(row)
 
@@ -108,7 +140,14 @@ def serve(args: argparse.Namespace, paths: Paths) -> None:
 
     from webdev_search.api.app import create_app
 
-    uvicorn.run(create_app(SearchEngine(paths)), host=args.host, port=args.port)
+    uvicorn.run(create_app(configured_engine(args, paths)), host=args.host, port=args.port)
+
+
+def add_engine_options(parser: argparse.ArgumentParser) -> None:
+    """Settings shared by every command that searches: BM25 also feeds hybrid and rerank."""
+    parser.add_argument("--k1", type=float, default=DEFAULT_K1, help="BM25 tf saturation")
+    parser.add_argument("--b", type=float, default=DEFAULT_B, help="BM25 length normalisation")
+    parser.add_argument("--rerank-input", choices=RERANK_INPUTS, default="page-start")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -132,12 +171,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     run_parser = commands.add_parser("run", help="Run systems on the queries, write TREC runs")
     run_parser.add_argument("--systems", nargs="+", choices=SYSTEM_IDS, default=list(SYSTEM_IDS))
+    run_parser.add_argument(
+        "--output", type=Path, help="Folder for this run's files (default: runs/)"
+    )
+    add_engine_options(run_parser)
     run_parser.set_defaults(handler=run)
 
-    pool_parser = commands.add_parser("pool", help="Pool runs into a sheet for human judging")
-    pool_parser.add_argument(
-        "--systems", nargs="+", choices=SYSTEM_IDS, default=["bm25", "tfidf", "dense"]
+    commands.add_parser("tune", help="BM25 k1 x b grid -> runs/bm25_grid.json").set_defaults(
+        handler=tune
     )
+
+    pool_parser = commands.add_parser("pool", help="Pool runs into a sheet for human judging")
+    pool_parser.add_argument("--systems", nargs="+", choices=SYSTEM_IDS, default=list(SYSTEM_IDS))
     pool_parser.add_argument("--depth", type=int, default=10)
     pool_parser.set_defaults(handler=pool)
 
@@ -148,6 +193,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve_parser = commands.add_parser("serve", help="Serve the search API for the web UI")
     serve_parser.add_argument("--host", default="127.0.0.1")
     serve_parser.add_argument("--port", type=int, default=8000)
+    add_engine_options(serve_parser)
     serve_parser.set_defaults(handler=serve)
     return parser
 

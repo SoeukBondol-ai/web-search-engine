@@ -25,11 +25,15 @@ from webdev_search.retrieval.fusion import (
     RerankRetriever,
     Retriever,
     load_cross_encoder,
+    page_starts,
 )
-from webdev_search.retrieval.sparse import Bm25Retriever, TfidfRetriever
+from webdev_search.retrieval.sparse import DEFAULT_B, DEFAULT_K1, Bm25Retriever, TfidfRetriever
 
 type SystemId = Literal["bm25", "tfidf", "dense", "hybrid", "rerank"]
 SYSTEM_IDS: tuple[SystemId, ...] = get_args(SystemId.__value__)
+type RerankInput = Literal["page-start", "best-passage"]
+"""What the cross-encoder reads: the first 300 words of a page, or its best dense passage."""
+RERANK_INPUTS: tuple[RerankInput, ...] = get_args(RerankInput.__value__)
 
 
 class SystemUnavailableError(RuntimeError):
@@ -41,9 +45,19 @@ def dense_index_dir(paths: Paths, model_name: str) -> Path:
 
 
 class SearchEngine:
-    def __init__(self, paths: Paths, analyzer: Analyzer | None = None) -> None:
+    def __init__(
+        self,
+        paths: Paths,
+        analyzer: Analyzer | None = None,
+        k1: float = DEFAULT_K1,
+        b: float = DEFAULT_B,
+        rerank_input: RerankInput = "page-start",
+    ) -> None:
         self.paths = paths
         self.analyzer = analyzer or Analyzer()
+        self.k1 = k1
+        self.b = b
+        self.rerank_input: RerankInput = rerank_input
 
     @cached_property
     def documents(self) -> dict[DocId, Document]:
@@ -59,7 +73,7 @@ class SearchEngine:
 
     @cached_property
     def bm25(self) -> Bm25Retriever:
-        return Bm25Retriever(self.inverted_index, self.analyzer)
+        return Bm25Retriever(self.inverted_index, self.analyzer, self.k1, self.b)
 
     @cached_property
     def tfidf(self) -> TfidfRetriever:
@@ -85,9 +99,12 @@ class SearchEngine:
 
     @cached_property
     def rerank(self) -> RerankRetriever:
-        return RerankRetriever(
-            self.hybrid, self.documents, load_cross_encoder(DEFAULT_CROSS_ENCODER)
+        texts = (
+            self.dense.best_passages
+            if self.rerank_input == "best-passage"
+            else page_starts(self.documents)
         )
+        return RerankRetriever(self.hybrid, texts, load_cross_encoder(DEFAULT_CROSS_ENCODER))
 
     def retriever(self, system: SystemId) -> Retriever:
         match system:
