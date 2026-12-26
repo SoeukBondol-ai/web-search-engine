@@ -37,5 +37,29 @@ class Paths:
         return self.root / "data" / "qrels" / "qrels.txt"
 
     @property
+    def judge_sheets(self) -> tuple[Path, Path]:
+        return (self.qrels.parent / "judge_1.tsv", self.qrels.parent / "judge_2.tsv")
+
+    @property
+    def disagreements(self) -> Path:
+        return self.qrels.parent / "disagreements.tsv"
+
+    @property
+    def rag_questions(self) -> Path:
+        return self.root / "data" / "rag" / "questions.jsonl"
+
+    @property
+    def answer_sheet(self) -> Path:
+        return self.root / "data" / "rag" / "answers_to_judge.tsv"
+
+    @property
+    def answer_key(self) -> Path:
+        return self.root / "data" / "rag" / "answer_key.json"
+
+    @property
+    def failure_sheet(self) -> Path:
+        return self.root / "data" / "rag" / "failures.tsv"
+
+    @property
     def runs(self) -> Path:
         return self.root / "runs"

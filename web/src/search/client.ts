@@ -1,4 +1,13 @@
-import { type SearchRequest, type SearchResponse, searchResponseSchema } from "./types";
+import {
+  type AskResponse,
+  askResponseSchema,
+  type SearchRequest,
+  type SearchResponse,
+  searchResponseSchema,
+} from "./types";
+
+/** The assistant reads at most this many passages: longer prompts are slow on a laptop. */
+const MAX_PASSAGES = 5;
 
 const SERVER_HINT = "Start the search API with `uv run webdev-search serve`.";
 
@@ -12,17 +21,26 @@ async function errorMessage(response: Response): Promise<string> {
     : `The search API returned ${response.status}.`;
 }
 
-export async function search(request: SearchRequest): Promise<SearchResponse> {
+async function getJson(path: string, request: SearchRequest): Promise<unknown> {
   const params = new URLSearchParams({
     q: request.query,
     k: String(request.k),
     system: request.system,
   });
-  const response = await fetch(`/api/search?${params}`).catch(() => {
+  const response = await fetch(`${path}?${params}`).catch(() => {
     throw new Error(`Cannot reach the search API. ${SERVER_HINT}`);
   });
   if (!response.ok) {
     throw new Error(await errorMessage(response));
   }
-  return searchResponseSchema.parse(await response.json());
+  return response.json();
+}
+
+export async function search(request: SearchRequest): Promise<SearchResponse> {
+  return searchResponseSchema.parse(await getJson("/api/search", request));
+}
+
+export async function ask(request: SearchRequest): Promise<AskResponse> {
+  const k = Math.min(request.k, MAX_PASSAGES);
+  return askResponseSchema.parse(await getJson("/api/ask", { ...request, k }));
 }
