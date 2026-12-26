@@ -18,3 +18,4 @@ The course allows AI coding assistants only if their use is declared in the repo
 | 2026-12-26 | Claude Code (Opus 5.6) | Data collection | Ran the 50-page trial crawl and the full crawl; drafted 40 search queries and 35 RAG questions with suggested evidence pages (no grades, no reference answers) | |
 | 2026-12-26 | Claude Code (Opus 5.6) | Evaluation | Wrote the judging sheets, the `qrels` check with Cohen's kappa, `compare`, `experiments/identifiers.py`, the length histogram and a draft of `docs/judging_guidelines.md` | |
 | 2026-12-26 | Claude Code (Opus 5.6) | RAG and web UI | Wrote the RAG module, `ask`, `rag-run`, `rag-sheet`, `rag-score`, `GET /api/ask` and the answer box, with tests | |
+| 2026-12-27 | Claude Code (Opus 5.6) | Crawler, experiments | Stopped queueing contributor lists; corrected suggested evidence pages and replaced two draft RAG questions; ran all systems, the HNSW study and the RAG answers on draft questions | |

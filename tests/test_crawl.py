@@ -91,6 +91,16 @@ def test_urls_are_normalised_and_kept_inside_the_prefixes() -> None:
     assert [frontier.pop(), frontier.pop(), frontier.pop()] == [ROOT + "CSS", ROOT + "Grid", None]
 
 
+def test_contributor_lists_are_not_queued() -> None:
+    frontier = Frontier([ROOT + "CSS"], [ROOT])
+    frontier.add(["CSS/contributors.txt", "CSS/grid"], base=ROOT)
+    assert [frontier.pop(), frontier.pop(), frontier.pop()] == [
+        ROOT + "CSS",
+        ROOT + "CSS/grid",
+        None,
+    ]
+
+
 def test_frontier_takes_turns_between_sections() -> None:
     frontier = Frontier([ROOT + "CSS", ROOT + "HTML"], [ROOT + "CSS", ROOT + "HTML"])
     frontier.add(["CSS/grid", "CSS/flex"], base=ROOT)

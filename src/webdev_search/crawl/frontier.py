@@ -1,7 +1,8 @@
 """URL frontier: one breadth-first queue per allowed prefix, visited in turn.
 
 Round-robin across prefixes (HTML, CSS, JavaScript, Web APIs, HTTP) means a crawl capped at
-N pages still covers every section, instead of exhausting the first one.
+N pages still covers every section, instead of exhausting the first one. Every MDN page links to its
+`contributors.txt`, which is not a page, so those links are not queued.
 """
 
 from collections import deque
@@ -36,7 +37,8 @@ class Frontier:
         for href in hrefs:
             url = normalize_url(href, base)
             prefix = self._prefix_of(url)
-            if prefix is not None and url not in self.seen:
+            is_page = not url.endswith("/contributors.txt")
+            if prefix is not None and is_page and url not in self.seen:
                 self.seen.add(url)
                 self.queues[prefix].append(url)
 
