@@ -25,6 +25,11 @@ def test_stop_words_go_but_javascript_keywords_stay() -> None:
     assert Analyzer(stem=False)("what is the let keyword") == ["let", "keyword"]
 
 
+@pytest.mark.parametrize("query", ["while", "for...of", "this", "do...while", "if", "in", "with"])
+def test_searching_for_a_keyword_keeps_its_terms(query: str) -> None:
+    assert Analyzer(stem=False)(query) == [word for word in query.split("...") if word]
+
+
 def test_stemming_matches_plural_and_singular() -> None:
     analyze = Analyzer()
     assert analyze("event listeners") == analyze("event listener")

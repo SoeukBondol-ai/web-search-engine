@@ -8,6 +8,9 @@ from webdev_search.corpus import DocId, Ranking
 from webdev_search.index.inverted_index import InvertedIndex
 from webdev_search.preprocess.analyzer import Analyzer
 
+DEFAULT_K1 = 1.2
+DEFAULT_B = 0.75
+
 
 def top_k(scores: dict[DocId, float], k: int) -> Ranking:
     return heapq.nlargest(k, scores.items(), key=lambda item: item[1])
@@ -54,7 +57,11 @@ class Bm25Retriever:
     """Okapi BM25 with the Lucene-style idf log(1 + (N - df + 0.5) / (df + 0.5))."""
 
     def __init__(
-        self, index: InvertedIndex, analyzer: Analyzer, k1: float = 1.2, b: float = 0.75
+        self,
+        index: InvertedIndex,
+        analyzer: Analyzer,
+        k1: float = DEFAULT_K1,
+        b: float = DEFAULT_B,
     ) -> None:
         self.index = index
         self.analyzer = analyzer

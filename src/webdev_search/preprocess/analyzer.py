@@ -4,7 +4,8 @@ Choices (justified in the report, Phase 1):
 - Tokens are identifier-shaped (`[A-Za-z_$][A-Za-z0-9_$]*`) or numbers, so code such as
   `Array.prototype.map` and `flex-direction` splits on `.` and `-` into searchable words.
 - Case folding: web APIs differ only by case rarely, and users type lower case.
-- Stop words: a small English list; code keywords such as `let`, `var`, `new` are NOT stop words.
+- Stop words: a small English list without JavaScript keywords (`this`, `for`, `while`, `of`...),
+  so a search for `for...of` still has terms. Measured in `experiments/stop_words.py`.
 - Stemming: Porter, so `listeners` matches `listener`. Optional, to compare its effect.
 - Identifier splitting (`addEventListener` -> add, event, listener): off by default; it is a
   candidate research question.
@@ -33,7 +34,6 @@ STOP_WORDS = frozenset(
         "and",
         "any",
         "are",
-        "as",
         "at",
         "be",
         "because",
@@ -48,15 +48,12 @@ STOP_WORDS = frozenset(
         "can",
         "could",
         "did",
-        "do",
         "does",
         "doing",
         "down",
         "during",
         "each",
         "few",
-        "for",
-        "from",
         "further",
         "had",
         "has",
@@ -72,8 +69,6 @@ STOP_WORDS = frozenset(
         "his",
         "how",
         "i",
-        "if",
-        "in",
         "into",
         "is",
         "it",
@@ -89,7 +84,6 @@ STOP_WORDS = frozenset(
         "nor",
         "not",
         "now",
-        "of",
         "off",
         "on",
         "once",
@@ -119,7 +113,6 @@ STOP_WORDS = frozenset(
         "there",
         "these",
         "they",
-        "this",
         "those",
         "through",
         "to",
@@ -135,12 +128,10 @@ STOP_WORDS = frozenset(
         "when",
         "where",
         "which",
-        "while",
         "who",
         "whom",
         "why",
         "will",
-        "with",
         "would",
         "you",
         "your",

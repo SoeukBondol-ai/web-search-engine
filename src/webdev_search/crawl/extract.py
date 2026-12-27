@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup, Tag
 NOISE_SELECTORS = (
     "script, style, noscript, svg, button, form, nav, aside, header, footer",
     "details.baseline-indicator, mdn-survey, mdn-placement-sidebar, .article-footer",
+    ".code-example .example-header, .prev-next",
     "section[aria-labelledby=specifications], section[aria-labelledby=browser_compatibility]",
 )
 BLOCK_TAGS = [

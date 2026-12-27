@@ -24,6 +24,30 @@ export const searchResponseSchema = z.object({
   latencyMs: z.number().nonnegative(),
 });
 
+export const askResponseSchema = z.object({
+  answer: z.string(),
+  sources: z.array(
+    z.object({
+      number: z.number().int(),
+      title: z.string(),
+      url: z.url(),
+      section: z.string(),
+      isCited: z.boolean(),
+    }),
+  ),
+  citationProblem: z.enum(["missing", "invalid"]).nullable(),
+  latencyMs: z.number().nonnegative(),
+});
+
+export type AskResponse = z.infer<typeof askResponseSchema>;
+export type Source = AskResponse["sources"][number];
+
+export type AnswerState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "done"; response: AskResponse }
+  | { kind: "failed"; message: string };
+
 export type SearchHit = z.infer<typeof searchHitSchema>;
 export type SearchResponse = z.infer<typeof searchResponseSchema>;
 

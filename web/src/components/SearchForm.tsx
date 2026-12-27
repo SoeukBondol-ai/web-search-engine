@@ -14,13 +14,14 @@ type SearchFormProps = {
   isLoading: boolean;
   showSuggestions: boolean;
   onSearch: (request: SearchRequest) => void;
+  onAsk: (request: SearchRequest) => void;
 };
 
 function isSystemId(value: string): value is SystemId {
   return value in SYSTEMS;
 }
 
-export function SearchForm({ isLoading, showSuggestions, onSearch }: SearchFormProps) {
+export function SearchForm({ isLoading, showSuggestions, onSearch, onAsk }: SearchFormProps) {
   const [query, setQuery] = useState("");
   const [system, setSystem] = useState<SystemId>("bm25");
   const [k, setK] = useState(10);
@@ -35,6 +36,10 @@ export function SearchForm({ isLoading, showSuggestions, onSearch }: SearchFormP
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     submit(query);
+  }
+
+  function askQuestion() {
+    onAsk({ query: query.trim(), k, system });
   }
 
   function runSuggestion(suggestion: string) {
@@ -65,6 +70,14 @@ export function SearchForm({ isLoading, showSuggestions, onSearch }: SearchFormP
           autoFocus
           className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ink-soft/80 [&::-webkit-search-cancel-button]:hidden"
         />
+        <button
+          type="button"
+          onClick={askQuestion}
+          disabled={!query.trim()}
+          className="h-10 shrink-0 rounded-full bg-ground px-4 font-display text-[14.5px] font-semibold text-ink transition duration-200 hover:-translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
+        >
+          Ask
+        </button>
         <button
           type="submit"
           disabled={isLoading || !query.trim()}

@@ -12,8 +12,12 @@ from webdev_search.preprocess.analyzer import Analyzer
 RAW_TOKENS = Analyzer(remove_stop_words=False, stem=False)
 
 
+def raw_token_lengths(documents: Sequence[Document]) -> list[int]:
+    return [len(RAW_TOKENS(index_text(document))) for document in documents]
+
+
 def collection_stats(documents: Sequence[Document], analyzer: Analyzer) -> dict[str, object]:
-    raw_lengths = np.array([len(RAW_TOKENS(index_text(d))) for d in documents])
+    raw_lengths = np.array(raw_token_lengths(documents))
     vocabulary: set[str] = set()
     raw_vocabulary: set[str] = set()
     for document in documents:

@@ -4,6 +4,11 @@ from dataclasses import dataclass
 
 from webdev_search.corpus import DocId, Document
 
+type Chunking = tuple[int, int]
+"""(size, overlap) in words."""
+
+DEFAULT_CHUNKING: Chunking = (200, 40)
+
 
 @dataclass(frozen=True, slots=True)
 class Passage:

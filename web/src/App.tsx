@@ -1,18 +1,21 @@
 import { useRef, useState } from "react";
+import { AnswerBox } from "./components/AnswerBox";
 import { Cloud } from "./components/Cloud";
 import { SearchForm } from "./components/SearchForm";
 import { SearchResults } from "./components/SearchResults";
-import { search } from "./search/client";
-import type { SearchRequest, SearchState } from "./search/types";
+import { ask, search } from "./search/client";
+import type { AnswerState, SearchRequest, SearchState } from "./search/types";
 
 export default function App() {
   const [state, setState] = useState<SearchState>({ kind: "idle" });
+  const [answer, setAnswer] = useState<AnswerState>({ kind: "idle" });
   const latestRequestId = useRef(0);
   const isIdle = state.kind === "idle";
 
   async function runSearch(request: SearchRequest) {
     const requestId = ++latestRequestId.current;
     setState({ kind: "loading", request });
+    setAnswer({ kind: "idle" });
     try {
       const response = await search(request);
       if (requestId === latestRequestId.current) {
@@ -26,12 +29,36 @@ export default function App() {
     }
   }
 
+  /** Shows the search results at once and the slower answer above them when it is ready. */
+  async function runAsk(request: SearchRequest) {
+    void runSearch(request);
+    const requestId = latestRequestId.current;
+    setAnswer({ kind: "loading" });
+    try {
+      const response = await ask(request);
+      if (requestId === latestRequestId.current) setAnswer({ kind: "done", response });
+    } catch (error) {
+      if (requestId === latestRequestId.current) {
+        setAnswer({
+          kind: "failed",
+          message: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+  }
+
+  function reset() {
+    latestRequestId.current++;
+    setState({ kind: "idle" });
+    setAnswer({ kind: "idle" });
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-[linear-gradient(var(--color-sky),#fff_560px)]">
       <header className="mx-auto flex w-full max-w-6xl items-center px-6 py-4">
         <button
           type="button"
-          onClick={() => setState({ kind: "idle" })}
+          onClick={reset}
           className="flex items-center gap-2 rounded-full font-display text-[17px] whitespace-nowrap font-semibold tracking-[-0.01em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focus"
         >
           <span className="grid size-7 place-items-center rounded-lg bg-dark font-mono text-[12px] text-white">
@@ -61,7 +88,9 @@ export default function App() {
           isLoading={state.kind === "loading"}
           showSuggestions={isIdle}
           onSearch={runSearch}
+          onAsk={runAsk}
         />
+        <AnswerBox state={answer} />
         <SearchResults state={state} />
       </main>
 
